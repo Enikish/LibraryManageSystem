@@ -2,6 +2,6 @@ namespace LibraryManageSystem.api.Dtos;
 
 public record UpdateBookDto(
     string Name,
-    decimal Price,
+    decimal? Price,
     string Author
 );
