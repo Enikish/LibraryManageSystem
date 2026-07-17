@@ -1,7 +1,11 @@
 GET http://localhost:5000/books
 
 ###
+<<<<<<< HEAD
 GET http://localhost:5000/books/14
+=======
+GET http://localhost:5062/books/1
+>>>>>>> 2aecc13ecd01fe5f3c6ef9a41ac977df5f8e941c
  
 ### 
  POST http://localhost:5000/books
