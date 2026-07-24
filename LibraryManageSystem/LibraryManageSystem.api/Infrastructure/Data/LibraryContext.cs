@@ -12,6 +12,14 @@ public class LibraryDbContext : DbContext
         
     }
 
+    public DbSet<User> Users { get; set; }
+
+    public DbSet<UserRole> UserRoles { get; set; }
+
+    public DbSet<UserProfile> UserProfiles { get; set; }
+
+    public DbSet<BorrowRecord> BorrowRecords { get; set; }
+
     public DbSet<Book> Books { get; set; }
 
     public DbSet<BookCopy> BookCopies { get; set; }
@@ -38,13 +46,15 @@ public class LibraryDbContext : DbContext
             .WithMany(x => x.Books)
             .HasForeignKey(x => x.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        ConfigureBookCopy(builder);
+
+        ConfigureBookCategory(builder);
     }
 
     private void ConfigureBookCopy(ModelBuilder builder)
     {
         var entity = builder.Entity<BookCopy>();
-
-        entity.ToTable("book_copies");
 
         entity.HasKey(x => x.Id);
 
@@ -64,14 +74,13 @@ public class LibraryDbContext : DbContext
 
         entity.HasOne(x => x.Book)
             .WithMany(x => x.Copies)
-            .OnDelete(DeleteBehavior.Restrict);
+            .HasForeignKey(x => x.BookId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 
     private void ConfigureBookCategory(ModelBuilder builder)
     {
         var entity = builder.Entity<BookCategory>();
-
-        entity.ToTable("book_categories");
 
         entity.HasKey(x => x.Id);
 
@@ -79,7 +88,9 @@ public class LibraryDbContext : DbContext
             .HasMaxLength(100)
             .IsRequired();
 
-        entity.HasOne(x => x.Parent);
+        entity.HasOne(x => x.Parent)
+            .WithMany(x => x.Children)
+            .HasForeignKey(x => x.ParentId);
     }
 
     public override int SaveChanges()

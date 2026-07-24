@@ -2,10 +2,9 @@ namespace LibraryManageSystem.api.Dtos;
 
 
 public record BookDto(
-    int Id,
-    string Name,
+    long Id,
+    string Title,
     string Isbn,
-    decimal? Price,
-    string Author,
-    DateOnly PublishDate
-    );
+    long? CategoryId,
+    string? CategoryName
+);

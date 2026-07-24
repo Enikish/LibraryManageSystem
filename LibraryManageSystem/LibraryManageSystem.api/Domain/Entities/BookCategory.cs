@@ -7,7 +7,7 @@ public class BookCategory : BaseEntity
 {
     public long? ParentId { get; set; }
 
-    public BookCategory? Parent;
+    public BookCategory? Parent { get; set; }
 
     public required string Name { get; set; }
 
@@ -15,7 +15,7 @@ public class BookCategory : BaseEntity
 
     public string? Description { get; set; }
 
-    public int status { get; set; }
+    public int Status { get; set; }
 
     public ICollection<BookCategory> Children { get; set; } = new List<BookCategory>();
 
