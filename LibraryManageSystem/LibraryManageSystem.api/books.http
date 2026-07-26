@@ -1,21 +1,51 @@
-GET http://localhost:5000/books
-
-###
-GET http://localhost:5062/books/1
- 
-### 
- POST http://localhost:5000/books
- Content-Type: application/json
-
-{"isbn": "978-0000000001", "title": "Test Book", "price":20.00, "author": "Test Author"}
-
-
-###
-PUT http://localhost:5000/books/5
+### 登录
+POST http://localhost:5062/auth/login
 Content-Type: application/json
+
+{"userName": "admin", "password": "Admin@123"}
+
+### Dashboard
+GET http://localhost:5062/dashboard
+Authorization: Bearer {{token}}
+
+### 图书列表
+GET http://localhost:5062/books
+Authorization: Bearer {{token}}
+
+### 图书搜索
+GET http://localhost:5062/books?title=测试图书1
+Authorization: Bearer {{token}}
+
+### 图书详情（含副本）
+GET http://localhost:5062/books/1
+Authorization: Bearer {{token}}
+
+### 新增图书
+POST http://localhost:5062/books
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{"isbn": "978-0000000001", "title": "Test Book", "categoryId": 1, "price": 20.00, "author": "Test Author"}
+
+### 更新图书
+PUT http://localhost:5062/books/5
+Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {"title": "Updated Book", "price": 25.00, "author": "Updated Author"}
 
+### 删除图书
+DELETE http://localhost:5062/books/4
+Authorization: Bearer {{token}}
 
-###
-DELETE http://localhost:5000/books/4
+### 借阅
+POST http://localhost:5062/borrow/1
+Authorization: Bearer {{token}}
+
+### 归还（按书名）
+POST http://localhost:5062/borrow/return?bookTitle=测试图书1
+Authorization: Bearer {{token}}
+
+### 我的借阅记录
+GET http://localhost:5062/borrow/my
+Authorization: Bearer {{token}}

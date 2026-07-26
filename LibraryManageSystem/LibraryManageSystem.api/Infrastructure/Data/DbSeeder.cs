@@ -1,5 +1,6 @@
 using LibraryManageSystem.api.Domain.Entities;
 using LibraryManageSystem.api.Domain.Enums;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManageSystem.api.Infrastructure.Data;
@@ -7,11 +8,14 @@ namespace LibraryManageSystem.api.Infrastructure.Data;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(LibraryDbContext context)
+    public static async Task SeedAsync(IServiceProvider services)
     {
+        var context = services.GetRequiredService<LibraryDbContext>();
         await context.Database.MigrateAsync();
 
-        if(await context.Books.AnyAsync())
+        await SeedAdminUser(services);
+
+        if (await context.Books.AnyAsync())
         {
             return;
         }
@@ -21,6 +25,31 @@ public static class DbSeeder
         await SeedBooks(context);
 
         await SeedBookCopies(context);
+    }
+
+    private static async Task SeedAdminUser(IServiceProvider services)
+    {
+        var userManager = services.GetRequiredService<UserManager<User>>();
+        var context = services.GetRequiredService<LibraryDbContext>();
+
+        if (await context.Users.AnyAsync())
+            return;
+
+        var admin = new User
+        {
+            UserName = "admin",
+            Status = UserStatus.Active,
+            CreatedAt = DateTime.Now,
+            UpdatedAt = DateTime.Now
+        };
+
+        var result = await userManager.CreateAsync(admin, "Admin@123");
+
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                $"Failed to create admin user: {string.Join(", ", result.Errors.Select(e => e.Description))}");
+        }
     }
 
     private static async Task SeedCategories(LibraryDbContext context)
