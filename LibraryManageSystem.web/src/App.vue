@@ -13,42 +13,84 @@ function logout() {
 </script>
 
 <template>
-  <div class="app">
-    <nav v-if="!isLoginPage()" class="navbar">
-      <div class="nav-brand" @click="router.push('/dashboard')">📚 图书借阅系统</div>
-      <div class="nav-links">
-        <router-link to="/dashboard">仪表盘</router-link>
-        <router-link to="/books">图书列表</router-link>
-        <router-link to="/borrow/my">我的借阅</router-link>
-        <button class="btn-logout" @click="logout">退出登录</button>
-      </div>
-    </nav>
-    <main class="main-content">
+  <div class="app-container">
+    <!-- 登录页不显示导航栏 -->
+    <template v-if="!isLoginPage()">
+      <el-header class="app-header">
+        <div class="header-left">
+          <div class="brand" @click="router.push('/dashboard')">📚 图书借阅系统</div>
+        </div>
+        <div class="header-center">
+          <el-menu
+            :default-active="route.path"
+            mode="horizontal"
+            :ellipsis="false"
+            router
+            class="nav-menu"
+          >
+            <el-menu-item index="/dashboard">仪表盘</el-menu-item>
+            <el-menu-item index="/books">图书列表</el-menu-item>
+            <el-menu-item index="/borrow/my">我的借阅</el-menu-item>
+          </el-menu>
+        </div>
+        <div class="header-right">
+          <el-button type="danger" plain size="small" @click="logout">退出登录</el-button>
+        </div>
+      </el-header>
+    </template>
+
+    <el-main class="app-main">
       <router-view />
-    </main>
+    </el-main>
   </div>
 </template>
 
 <style scoped>
-.app { min-height: 100vh; background: #f0f2f5; }
+.app-container {
+  min-height: 100vh;
+  background: #f5f7fa;
+}
 
-.navbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 24px; height: 56px; background: #fff;
-  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+.app-header {
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  height: 56px;
 }
-.nav-brand { font-size: 18px; font-weight: 700; color: #1a73e8; cursor: pointer; }
-.nav-links { display: flex; align-items: center; gap: 16px; }
-.nav-links a {
-  text-decoration: none; color: #555; font-size: 14px;
-  padding: 6px 12px; border-radius: 6px; transition: .2s;
-}
-.nav-links a:hover, .nav-links a.router-link-active { background: #e8f0fe; color: #1a73e8; }
-.btn-logout {
-  padding: 6px 16px; border: 1px solid #ddd; border-radius: 6px;
-  background: #fff; color: #666; cursor: pointer; font-size: 13px;
-}
-.btn-logout:hover { border-color: #e74c3c; color: #e74c3c; }
 
-.main-content { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.header-left {
+  flex-shrink: 0;
+}
+
+.brand {
+  font-size: 18px;
+  font-weight: 700;
+  color: #409eff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.header-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  margin: 0 24px;
+}
+
+.nav-menu {
+  border-bottom: none !important;
+}
+
+.header-right {
+  flex-shrink: 0;
+}
+
+.app-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  width: 100%;
+}
 </style>

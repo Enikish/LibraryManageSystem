@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { Search } from '@element-plus/icons-vue'
 import { getBooks, type BookDto } from '../api/books'
 
 const router = useRouter()
@@ -31,58 +32,105 @@ onMounted(fetchBooks)
 
 <template>
   <div class="book-list">
-    <h2>图书列表</h2>
+    <h2 class="page-title">图书列表</h2>
 
-    <div class="search-bar">
-      <input v-model="searchTitle" placeholder="书名搜索..." @keyup.enter="fetchBooks" />
-      <input v-model="searchIsbn" placeholder="ISBN 搜索..." @keyup.enter="fetchBooks" />
-      <button class="btn-search" @click="fetchBooks">搜索</button>
-    </div>
+    <el-card shadow="never" class="search-card">
+      <el-form :inline="true" @submit.prevent="fetchBooks">
+        <el-form-item>
+          <el-input
+            v-model="searchTitle"
+            placeholder="书名搜索..."
+            clearable
+            prefix-icon="Search"
+            @keyup.enter="fetchBooks"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-input
+            v-model="searchIsbn"
+            placeholder="ISBN 搜索..."
+            clearable
+            prefix-icon="Barcode"
+            @keyup.enter="fetchBooks"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="fetchBooks" :icon="Search">搜索</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
 
-    <div v-if="loading" class="loading">加载中...</div>
-
-    <div v-else class="book-grid">
-      <div v-for="book in books" :key="book.id" class="book-card" @click="goDetail(book.id)">
-        <div class="book-title">{{ book.title }}</div>
-        <div class="book-info">
-          <span class="tag">ISBN: {{ book.isbn }}</span>
-          <span v-if="book.categoryName" class="tag category">{{ book.categoryName }}</span>
+    <el-skeleton :loading="loading" animated :count="6" class="book-skeleton">
+      <template #template>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+          <el-skeleton-item variant="rect" style="height: 120px; border-radius: 8px;" />
+          <el-skeleton-item variant="rect" style="height: 120px; border-radius: 8px;" />
+          <el-skeleton-item variant="rect" style="height: 120px; border-radius: 8px;" />
         </div>
-      </div>
-    </div>
+      </template>
 
-    <div v-if="!loading && books.length === 0" class="empty">未找到匹配的图书</div>
+      <template #default>
+        <div v-if="books.length > 0" class="book-grid">
+          <el-card
+            v-for="book in books"
+            :key="book.id"
+            shadow="hover"
+            class="book-card"
+            @click="goDetail(book.id)"
+          >
+            <div class="book-title">{{ book.title }}</div>
+            <div class="book-meta">
+              <el-tag size="small" type="info" effect="plain">
+                ISBN: {{ book.isbn }}
+              </el-tag>
+              <el-tag v-if="book.categoryName" size="small" type="primary" effect="plain">
+                {{ book.categoryName }}
+              </el-tag>
+            </div>
+          </el-card>
+        </div>
+
+        <el-empty v-else description="未找到匹配的图书" />
+      </template>
+    </el-skeleton>
   </div>
 </template>
 
 <style scoped>
-.book-list h2 { font-size: 22px; margin-bottom: 20px; }
-
-.search-bar { display: flex; gap: 12px; margin-bottom: 24px; }
-.search-bar input {
-  flex: 1; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px;
-  font-size: 14px; outline: none; transition: .2s;
+.page-title {
+  font-size: 22px;
+  margin-bottom: 20px;
 }
-.search-bar input:focus { border-color: #1a73e8; }
-.btn-search {
-  padding: 10px 28px; border: none; border-radius: 8px;
-  background: #1a73e8; color: #fff; cursor: pointer; font-size: 14px;
+
+.search-card {
+  margin-bottom: 24px;
 }
-.btn-search:hover { background: #1557b0; }
 
-.loading, .empty { text-align: center; color: #999; padding: 60px 0; }
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
 
-.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
 .book-card {
-  padding: 20px; background: #fff; border-radius: 10px; cursor: pointer;
-  border: 1px solid #eee; transition: .2s;
+  cursor: pointer;
+  transition: transform 0.2s;
 }
-.book-card:hover { border-color: #1a73e8; box-shadow: 0 4px 12px rgba(26,115,232,.1); }
-.book-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
-.book-info { display: flex; gap: 8px; flex-wrap: wrap; }
-.tag {
-  padding: 3px 10px; border-radius: 10px; font-size: 12px;
-  background: #f0f2f5; color: #666;
+
+.book-card:hover {
+  transform: translateY(-2px);
 }
-.tag.category { background: #e8f0fe; color: #1a73e8; }
+
+.book-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  color: #303133;
+}
+
+.book-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 </style>

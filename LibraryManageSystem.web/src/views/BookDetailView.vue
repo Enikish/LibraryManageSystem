@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeft } from '@element-plus/icons-vue'
 import { getBookDetail, type BookDetailDto } from '../api/books'
 import { borrowBook } from '../api/borrow'
 
@@ -8,13 +9,16 @@ const route = useRoute()
 const router = useRouter()
 const book = ref<BookDetailDto | null>(null)
 const loading = ref(true)
-const showModal = ref(false)
+const dialogVisible = ref(false)
 const selectedCopyId = ref<number | null>(null)
 const borrowing = ref(false)
-const modalError = ref('')
 
 const statusLabels: Record<number, string> = {
   1: '可借', 2: '已借出', 3: '损坏', 4: '丢失', 5: '维修中', 6: '已售'
+}
+
+const statusTypes: Record<number, 'success' | 'warning' | 'danger' | 'info'> = {
+  1: 'success', 2: 'warning', 3: 'danger', 4: 'info', 5: 'info', 6: 'info'
 }
 
 onMounted(async () => {
@@ -26,30 +30,29 @@ onMounted(async () => {
   }
 })
 
-function openBorrowModal(copyId: number) {
+function openBorrowDialog(copyId: number) {
   selectedCopyId.value = copyId
-  modalError.value = ''
-  showModal.value = true
+  dialogVisible.value = true
 }
 
 async function confirmBorrow() {
   if (selectedCopyId.value === null) return
   borrowing.value = true
-  modalError.value = ''
   try {
     await borrowBook(selectedCopyId.value)
-    showModal.value = false
+    dialogVisible.value = false
+    ElMessage.success('借阅成功！请在 14 天内归还')
     // refresh
     const res = await getBookDetail(Number(route.params.id))
     book.value = res.data
   } catch (e: any) {
-    modalError.value = e.response?.data ?? '借阅失败'
+    ElMessage.error(e.response?.data ?? '借阅失败')
   } finally {
     borrowing.value = false
   }
 }
 
-function computedDueTime() {
+function dueDate() {
   const d = new Date()
   d.setDate(d.getDate() + 14)
   return d.toLocaleDateString('zh-CN')
@@ -57,114 +60,117 @@ function computedDueTime() {
 </script>
 
 <template>
-  <div class="book-detail" v-if="!loading && book">
-    <button class="btn-back" @click="router.push('/books')">← 返回列表</button>
-    <h2>{{ book.title }}</h2>
-    <div class="meta">
-      <span>ISBN: {{ book.isbn }}</span>
-      <span v-if="book.categoryName">分类: {{ book.categoryName }}</span>
-    </div>
-
-    <h3 style="margin: 24px 0 12px;">副本信息</h3>
-    <table class="copy-table">
-      <thead>
-        <tr><th>条码</th><th>序列号</th><th>状态</th><th>操作</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="copy in book.copies" :key="copy.id">
-          <td>{{ copy.barcode }}</td>
-          <td class="sn">{{ copy.serialNumber }}</td>
-          <td>
-            <span :class="['status', copy.status === 1 ? 'available' : 'unavailable']">
-              {{ statusLabels[copy.status] ?? copy.status }}
-            </span>
-          </td>
-          <td>
-            <button
-              v-if="copy.status === 1"
-              class="btn-borrow"
-              @click="openBorrowModal(copy.id)"
-            >借阅</button>
-            <span v-else class="hint">--</span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <div v-if="loading" class="loading-container">
+    <el-skeleton :rows="5" animated />
   </div>
-  <div v-else-if="loading" class="loading">加载中...</div>
 
-  <!-- 借阅确认弹窗 -->
-  <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
-    <div class="modal">
-      <h3>确认借阅</h3>
+  <div v-else-if="!book" class="loading-container">
+    <el-empty description="未找到图书信息" />
+    <el-button @click="router.push('/books')" type="primary">返回列表</el-button>
+  </div>
+
+  <div v-else class="book-detail">
+    <el-button text @click="router.push('/books')" :icon="ArrowLeft" style="margin-bottom: 16px;">
+      返回列表
+    </el-button>
+
+    <el-card shadow="never" class="info-card">
+      <h2 class="book-title">{{ book.title }}</h2>
+      <el-descriptions :column="2" border size="small">
+        <el-descriptions-item label="ISBN">{{ book.isbn }}</el-descriptions-item>
+        <el-descriptions-item label="分类">
+          {{ book.categoryName || '未分类' }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-card>
+
+    <el-card shadow="never" class="copies-card">
+      <template #header>
+        <span style="font-weight: 600;">副本信息</span>
+      </template>
+
+      <el-table :data="book.copies" stripe style="width: 100%">
+        <el-table-column prop="barcode" label="条码" width="160" />
+        <el-table-column prop="serialNumber" label="序列号" min-width="200">
+          <template #default="{ row }">
+            <code class="sn">{{ row.serialNumber }}</code>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="120">
+          <template #default="{ row }">
+            <el-tag :type="statusTypes[row.status] ?? 'info'" size="small" effect="dark">
+              {{ statusLabels[row.status] ?? row.status }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="120">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.status === 1"
+              type="primary"
+              size="small"
+              @click="openBorrowDialog(row.id)"
+            >
+              借阅
+            </el-button>
+            <span v-else style="color: #c0c4cc; font-size: 13px;">--</span>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <!-- 借阅确认对话框 -->
+    <el-dialog
+      v-model="dialogVisible"
+      title="确认借阅"
+      width="420px"
+      :close-on-click-modal="false"
+    >
       <p>您即将借阅 <strong>{{ book?.title }}</strong></p>
-      <div class="modal-info">
-        <div class="info-row"><span>借出时间:</span><span>{{ new Date().toLocaleDateString('zh-CN') }}</span></div>
-        <div class="info-row"><span>应还时间:</span><span>{{ computedDueTime() }}</span></div>
-        <div class="info-row"><span>借阅期限:</span><span>14 天</span></div>
-      </div>
-      <p v-if="modalError" class="error">{{ modalError }}</p>
-      <div class="modal-actions">
-        <button class="btn-cancel" @click="showModal = false">取消</button>
-        <button class="btn-confirm" @click="confirmBorrow" :disabled="borrowing">
+      <el-descriptions :column="1" border size="small" class="dialog-info">
+        <el-descriptions-item label="借出时间">{{ new Date().toLocaleDateString('zh-CN') }}</el-descriptions-item>
+        <el-descriptions-item label="应还时间">{{ dueDate() }}</el-descriptions-item>
+        <el-descriptions-item label="借阅期限">14 天</el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="borrowing" @click="confirmBorrow">
           {{ borrowing ? '借阅中...' : '确认借阅' }}
-        </button>
-      </div>
-    </div>
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <style scoped>
-.btn-back {
-  padding: 6px 16px; border: 1px solid #ddd; border-radius: 6px;
-  background: #fff; cursor: pointer; font-size: 14px; margin-bottom: 16px;
+.loading-container {
+  text-align: center;
+  padding: 80px 0;
 }
-.btn-back:hover { border-color: #1a73e8; color: #1a73e8; }
 
-.book-detail h2 { font-size: 24px; margin-bottom: 12px; }
-.meta { display: flex; gap: 20px; color: #888; font-size: 14px; margin-bottom: 8px; }
-
-.copy-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
-.copy-table th, .copy-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #eee; }
-.copy-table th { background: #f8f9fa; font-weight: 600; font-size: 14px; color: #555; }
-.sn { font-family: monospace; font-size: 13px; color: #888; }
-
-.status { padding: 4px 12px; border-radius: 10px; font-size: 13px; }
-.status.available { background: #e6f7e6; color: #2e7d32; }
-.status.unavailable { background: #fff3e0; color: #e65100; }
-
-.btn-borrow {
-  padding: 5px 16px; border: none; border-radius: 6px;
-  background: #1a73e8; color: #fff; cursor: pointer; font-size: 13px;
+.info-card {
+  margin-bottom: 20px;
 }
-.btn-borrow:hover { background: #1557b0; }
-.hint { color: #ccc; }
 
-.loading { text-align: center; color: #999; padding: 80px 0; }
+.book-title {
+  font-size: 22px;
+  margin-bottom: 16px;
+  color: #303133;
+}
 
-/* modal */
-.modal-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,.4);
-  display: flex; align-items: center; justify-content: center; z-index: 1000;
+.copies-card :deep(.el-card__body) {
+  padding: 0;
 }
-.modal {
-  width: 420px; padding: 32px; background: #fff; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,.15);
+
+.sn {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  background: #f5f7fa;
+  padding: 2px 6px;
+  border-radius: 4px;
 }
-.modal h3 { font-size: 20px; margin-bottom: 16px; }
-.modal p { font-size: 14px; color: #555; margin-bottom: 16px; }
-.modal-info {
-  background: #f8f9fa; border-radius: 8px; padding: 16px; margin-bottom: 16px;
+
+.dialog-info {
+  margin-top: 12px;
 }
-.info-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
-.info-row span:first-child { color: #888; }
-.error { color: #e74c3c; font-size: 13px; }
-.modal-actions { display: flex; gap: 12px; justify-content: flex-end; }
-.btn-cancel, .btn-confirm {
-  padding: 10px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px;
-}
-.btn-cancel { background: #f0f2f5; color: #555; }
-.btn-cancel:hover { background: #ddd; }
-.btn-confirm { background: #1a73e8; color: #fff; }
-.btn-confirm:hover { background: #1557b0; }
-.btn-confirm:disabled { opacity: .6; cursor: not-allowed; }
 </style>
