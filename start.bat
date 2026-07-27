@@ -9,7 +9,7 @@ echo ============================================
 echo    📚 图书借阅管理系统
 echo ============================================
 echo.
-echo    [1/2] 启动后端 (http://localhost:5062) ...
+echo    [1/2] 启动后端 (http://localhost:5063) ...
 echo    [2/2] 启动前端 (http://localhost:5173) ...
 echo.
 echo    默认账号: admin / Admin@123
@@ -44,7 +44,7 @@ start "图书借阅-前端" cmd /k "cd /d "%~dp0LibraryManageSystem.web" && npm.
 
 echo.
 echo ============================================
-echo    后端: http://localhost:5062
+echo    后端: http://localhost:5063
 echo    前端: http://localhost:5173
 echo ============================================
 echo.

@@ -363,3 +363,7 @@ MigrationBackup/
 FodyWeavers.xsd
 
 .vscode/*
+
+.reasonix/*
+
+reasonix.*

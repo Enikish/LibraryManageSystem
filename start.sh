@@ -5,7 +5,7 @@ echo "============================================"
 echo "   📚 图书借阅管理系统"
 echo "============================================"
 echo ""
-echo "  [1/2] 启动后端服务 (http://localhost:5062) ..."
+echo "  [1/2] 启动后端服务 (http://localhost:5063) ..."
 echo "  [2/2] 启动前端服务 (http://localhost:5173) ..."
 echo ""
 echo "  启动完成后访问: http://localhost:5173"
@@ -26,7 +26,7 @@ FRONTEND_PID=$!
 
 echo ""
 echo "服务已启动!"
-echo "  后端: http://localhost:5062 (PID: $BACKEND_PID)"
+echo "  后端: http://localhost:5063 (PID: $BACKEND_PID)"
 echo "  前端: http://localhost:5173 (PID: $FRONTEND_PID)"
 echo ""
 
