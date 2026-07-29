@@ -24,8 +24,21 @@ export interface BookDetailDto {
   copies: BookCopyDto[]
 }
 
-export function getBooks(params?: { title?: string; isbn?: string; categoryId?: number }) {
-  return api.get<BookDto[]>('/books', { params })
+export interface PagedResult<T> {
+  items: T[]
+  page: number
+  pageSize: number
+  totalCount: number
+}
+
+export function getBooks(params?: {
+  title?: string
+  isbn?: string
+  categoryId?: number
+  page?: number
+  pageSize?: number
+}) {
+  return api.get<PagedResult<BookDto>>('/books', { params })
 }
 
 export function getBookDetail(id: number) {

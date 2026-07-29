@@ -13,12 +13,14 @@ public static class BooksEndpoints
     {
         var group = app.MapGroup("/books").WithParameterValidation();
 
-        // GET — 图书列表（支持搜索筛选）
+        // GET — 图书列表（支持搜索筛选 + 分页）
         group.MapGet("/", async (
             string? title,
             string? isbn,
             long? categoryId,
-            LibraryDbContext db) =>
+            LibraryDbContext db,
+            int page = 1,
+            int pageSize = 40) =>
         {
             var query = db.Books.AsQueryable();
 
@@ -31,8 +33,13 @@ public static class BooksEndpoints
             if (categoryId.HasValue)
                 query = query.Where(b => b.CategoryId == categoryId.Value);
 
+            var totalCount = await query.CountAsync();
+
             var books = await query
                 .Include(b => b.Category)
+                .OrderBy(b => b.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(b => new BookDto(
                     b.Id,
                     b.Title,
@@ -42,7 +49,7 @@ public static class BooksEndpoints
                 ))
                 .ToListAsync();
 
-            return Results.Ok(books);
+            return Results.Ok(new PagedResultDto<BookDto>(books, page, pageSize, totalCount));
         });
 
         // GET — 图书详情（含副本列表）
